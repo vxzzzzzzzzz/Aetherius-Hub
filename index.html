@@ -1,0 +1,207 @@
+<!DOCTYPE html>
+<html lang="en" class="scroll-smooth">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Aetherius | Eternal Hub by vxz</title>
+    
+    <link rel="icon" type="image/png" href="icon.png">
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.6.0/css/all.min.css">
+    
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-app.js";
+        import { getAuth, createUserWithEmailAndPassword, signInWithEmailAndPassword, onAuthStateChanged, signOut, sendEmailVerification } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-auth.js";
+
+        // Your Firebase Config
+        const firebaseConfig = {
+          apiKey: "AIzaSyDjSRPyhAm8U4ZixNwXPL3kSlsowPuT7kQ",
+          authDomain: "aetherius-hub.firebaseapp.com",
+          projectId: "aetherius-hub",
+          storageBucket: "aetherius-hub.firebasestorage.app",
+          messagingSenderId: "903276884445",
+          appId: "1:903276884445:web:5eeabac68f3db35ac78634",
+          measurementId: "G-K0LSTH8QBL"
+        };
+
+        const app = initializeApp(firebaseConfig);
+        const auth = getAuth(app);
+
+        // Global functions for Auth
+        window.handleAuth = async (type) => {
+            const email = document.getElementById('auth-email').value;
+            const pass = document.getElementById('auth-pass').value;
+            const status = document.getElementById('auth-status');
+
+            if (!email || !pass) {
+                status.innerText = "❌ Please fill in all fields.";
+                return;
+            }
+
+            try {
+                if (type === 'signup') {
+                    status.innerText = "⏳ Creating Account...";
+                    const userCredential = await createUserWithEmailAndPassword(auth, email, pass);
+                    await sendEmailVerification(userCredential.user);
+                    status.innerText = "✅ Success! Check your email for verification.";
+                    setTimeout(() => toggleModal(), 3000);
+                } else {
+                    status.innerText = "⏳ Logging in...";
+                    await signInWithEmailAndPassword(auth, email, pass);
+                    toggleModal();
+                }
+            } catch (error) {
+                status.innerText = "❌ " + error.message;
+            }
+        };
+
+        window.logout = () => signOut(auth);
+
+        // Update UI based on Login State
+        onAuthStateChanged(auth, (user) => {
+            const btn = document.getElementById('nav-auth-btn');
+            const heroBtn = document.getElementById('hero-main-btn');
+            if (user) {
+                btn.innerHTML = `<i class="fas fa-sign-out-alt mr-2"></i> LOGOUT`;
+                btn.onclick = logout;
+                btn.className = "bg-red-500/10 border border-red-500/40 px-6 py-2.5 rounded-full text-[10px] font-black uppercase tracking-widest text-red-400 hover:bg-red-500 hover:text-white transition-all";
+                
+                heroBtn.innerHTML = `<span class="relative z-10">OPEN LIBRARY</span>`;
+                heroBtn.onclick = () => document.getElementById('updates').scrollIntoView({ behavior: 'smooth' });
+            } else {
+                btn.innerHTML = `<i class="fas fa-user mr-2"></i> ACCESS HUB`;
+                btn.onclick = toggleModal;
+                btn.className = "bg-[#5865F2] px-6 py-2.5 rounded-full text-[10px] font-black uppercase tracking-widest text-white hover:scale-105 transition-all shadow-lg shadow-indigo-900/40";
+                
+                heroBtn.innerHTML = `<span class="relative z-10">SIGN IN TO ACCESS</span>`;
+                heroBtn.onclick = toggleModal;
+            }
+        });
+    </script>
+    
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&family=Space+Grotesk:wght@500;700&family=Fira+Code:wght@400;500&display=swap');
+        
+        :root { --accent: #3b82f6; --bg-dark: #020617; }
+        body { font-family: 'Plus Jakarta Sans', sans-serif; background-color: var(--bg-dark); color: #f8fafc; overflow-x: hidden; }
+        .title-font { font-family: 'Space Grotesk', sans-serif; }
+        .mono { font-family: 'Fira Code', monospace; }
+
+        /* Meteors */
+        .star-container { position: fixed; inset: 0; z-index: -1; background: radial-gradient(circle at 50% 50%, #0f172a 0%, #020617 100%); }
+        .meteor { position: absolute; width: 3.5px; background: linear-gradient(to bottom, transparent, #3b82f6, transparent); border-radius: 100%; opacity: 0; animation: meteor-fall linear infinite; }
+        @keyframes meteor-fall {
+            0% { transform: translate(500px, -300px) rotate(45deg); opacity: 0; height: 0; }
+            10% { opacity: 1; height: 180px; }
+            100% { transform: translate(-1500px, 1500px) rotate(45deg); opacity: 0; height: 350px; }
+        }
+
+        /* Glass Panels */
+        .glass-panel { background: rgba(15, 23, 42, 0.5); backdrop-filter: blur(28px); border: 1px solid rgba(255, 255, 255, 0.05); }
+        .terminal-header { background: linear-gradient(90deg, rgba(59,130,246,0.2) 0%, transparent 100%); border-left: 3px solid #3b82f6; }
+        .event-horizon { position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); width: 700px; height: 700px; background: #000; border-radius: 50%; z-index: -1; box-shadow: 0 0 120px 30px rgba(59, 130, 246, 0.25); }
+
+        /* Auth UI */
+        #authModal { display: none; position: fixed; inset: 0; z-index: 1000; background: rgba(2, 6, 23, 0.9); backdrop-filter: blur(15px); align-items: center; justify-content: center; }
+        .sticky-socials { position: fixed; left: 2rem; bottom: 2rem; display: flex; flex-direction: column; gap: 1rem; z-index: 100; }
+        .social-link { width: 3.5rem; height: 3.5rem; border-radius: 1.25rem; display: flex; align-items: center; justify-content: center; background: rgba(15, 23, 42, 0.8); backdrop-filter: blur(12px); border: 1px solid rgba(255, 255, 255, 0.1); transition: all 0.4s; }
+        .social-link:hover { transform: translateX(12px) scale(1.1); border-color: var(--accent); }
+    </style>
+</head>
+<body>
+
+    <div class="star-container">
+        <div class="meteor" style="left: 90%; animation-duration: 3s;"></div>
+        <div class="meteor" style="left: 60%; animation-duration: 5s; animation-delay: 1s;"></div>
+        <div class="meteor" style="left: 30%; animation-duration: 4s; animation-delay: 2s;"></div>
+    </div>
+
+    <div id="authModal">
+        <div class="glass-panel p-10 rounded-[40px] w-full max-w-md border-blue-500/20 text-center relative mx-4">
+            <button onclick="toggleModal()" class="absolute top-6 right-6 text-slate-500 hover:text-white"><i class="fas fa-times"></i></button>
+            <h2 class="title-font text-3xl font-bold mb-2 uppercase">Aetherius <span class="text-blue-500">Auth</span></h2>
+            <p class="text-slate-500 text-[10px] uppercase tracking-[0.4em] mb-10">Access Eternal Environment</p>
+            
+            <input type="email" id="auth-email" placeholder="EMAIL ADDRESS" class="w-full bg-black/50 border border-white/10 rounded-2xl px-6 py-4 text-xs font-bold tracking-widest outline-none focus:border-blue-500 transition-all text-white mb-4">
+            <input type="password" id="auth-pass" placeholder="PASSWORD" class="w-full bg-black/50 border border-white/10 rounded-2xl px-6 py-4 text-xs font-bold tracking-widest outline-none focus:border-blue-500 transition-all text-white mb-8">
+            
+            <div class="flex flex-col gap-3">
+                <button onclick="handleAuth('login')" class="w-full py-5 bg-blue-600 rounded-2xl font-black text-xs uppercase tracking-widest hover:bg-blue-500 transition-all">Login</button>
+                <button onclick="handleAuth('signup')" class="w-full py-5 bg-white/5 border border-white/10 rounded-2xl font-black text-xs uppercase tracking-widest hover:bg-white/10 transition-all">Create Account</button>
+            </div>
+            <p id="auth-status" class="mt-6 text-[10px] text-blue-400 uppercase font-bold tracking-widest"></p>
+        </div>
+    </div>
+
+    <div class="sticky-socials">
+        <a href="https://discord.gg/zYNyHNJW9" target="_blank" class="social-link text-[#5865F2]"><i class="fab fa-discord text-xl"></i></a>
+        <a href="https://www.youtube.com/@vxzzzzzzzz" target="_blank" class="social-link text-[#FF0000]"><i class="fab fa-youtube text-xl"></i></a>
+    </div>
+
+    <nav class="fixed top-0 w-full z-50 border-b border-white/5 bg-slate-950/40 backdrop-blur-xl">
+        <div class="max-w-7xl mx-auto px-8 h-20 flex items-center justify-between">
+            <div class="flex items-center gap-4">
+                <span class="title-font text-xl font-bold tracking-widest text-white uppercase">Aetherius</span>
+            </div>
+            <div class="hidden md:flex items-center gap-8">
+                <a href="#home" class="text-[10px] font-black uppercase tracking-widest text-slate-400 hover:text-white">Home</a>
+                <a href="#updates" class="text-[10px] font-black uppercase tracking-widest text-slate-400 hover:text-white">Library</a>
+                <button id="nav-auth-btn"></button>
+            </div>
+        </div>
+    </nav>
+
+    <section id="home" class="relative min-h-screen flex items-center justify-center pt-24 text-center">
+        <div class="event-horizon"></div>
+        <div class="max-w-4xl mx-auto px-6 relative z-10">
+            <h1 class="title-font text-7xl md:text-[110px] font-bold text-white mb-6 tracking-tighter leading-none uppercase">
+                Aetherius <br><span class="text-transparent bg-clip-text bg-gradient-to-b from-blue-400 to-blue-700">Hub.</span>
+            </h1>
+            <p class="text-slate-400 mb-14 uppercase tracking-widest text-sm opacity-60">Universal Scripting Environment by vxz</p>
+            <button id="hero-main-btn" class="px-16 py-7 rounded-full bg-blue-600 text-white font-black tracking-widest text-sm shadow-2xl hover:bg-blue-500 transition-all"></button>
+        </div>
+    </section>
+
+    <section id="updates" class="py-32 bg-slate-950/60">
+        <div class="max-w-4xl mx-auto px-8">
+            <h2 class="title-font text-4xl font-bold text-white uppercase text-center mb-16">System Updates</h2>
+            
+            <div class="space-y-10">
+                <div class="glass-panel p-10 rounded-[40px] border-blue-400/30">
+                    <div class="flex justify-between items-start mb-6">
+                        <h3 class="title-font text-3xl font-bold text-white">Aetherius <span class="text-blue-400">v2.7.5</span></h3>
+                        <span class="bg-blue-500 text-[10px] px-4 py-1 rounded-full font-black uppercase tracking-widest animate-pulse">Newest</span>
+                    </div>
+                    <div class="bg-black/50 border border-white/5 rounded-2xl p-6 font-mono text-blue-300 text-xs mb-6 break-all">
+                        loadstring(game:HttpGet("https://pastebin.com/raw/DkMWUAXy"))()
+                    </div>
+                    <button onclick="copyLoad('https://pastebin.com/raw/DkMWUAXy')" class="w-full py-6 rounded-2xl bg-blue-600 hover:bg-blue-500 font-black tracking-widest text-xs uppercase transition-all">Copy v2.7.5 Loadstring</button>
+                </div>
+
+                <div class="glass-panel p-10 rounded-[40px] border-white/5">
+                    <h3 class="title-font text-xl font-bold text-white mb-6 uppercase">Legacy Builds</h3>
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                        <button onclick="copyLoad('https://pastebin.com/raw/rgWrpxQA')" class="p-4 bg-white/5 rounded-xl text-[10px] font-bold uppercase tracking-widest hover:bg-white/10 transition-all">Copy v2.5 Stable</button>
+                        <button onclick="copyLoad('https://pastebin.com/raw/NAkTEyHG')" class="p-4 bg-white/5 rounded-xl text-[10px] font-bold uppercase tracking-widest hover:bg-white/10 transition-all">Copy v2.0 Series</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <footer class="py-20 border-t border-white/5 text-center">
+        <p class="text-[10px] text-slate-500 font-bold uppercase tracking-[0.5em]">&copy; 2026 Developed by vxz</p>
+    </footer>
+
+    <script>
+        function toggleModal() {
+            const modal = document.getElementById('authModal');
+            modal.style.display = (modal.style.display === 'flex') ? 'none' : 'flex';
+        }
+        function copyLoad(url) {
+            navigator.clipboard.writeText(`loadstring(game:HttpGet("${url}"))()`);
+            alert("✅ Loadstring copied to clipboard!");
+        }
+    </script>
+</body>
+</html>
